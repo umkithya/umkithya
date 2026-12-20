@@ -6,11 +6,13 @@ import Nav from "@/components/Nav";
 import PostCard from "@/components/PostCard";
 import { TechChip } from "@/components/TechIcon";
 import { asset } from "@/lib/base";
+import ArchitectureDiagram from "@/components/case-study/ArchitectureDiagram";
 import ArchitectureExplorer from "@/components/case-study/ArchitectureExplorer";
 import TransferFlow from "@/components/case-study/TransferFlow";
 import { challengeAnchor } from "@/components/case-study/bankingCaseStudy";
 
 const interactive = {
+  "architecture-diagram": ArchitectureDiagram,
   "architecture-explorer": ArchitectureExplorer,
   "transfer-flow": TransferFlow,
 };

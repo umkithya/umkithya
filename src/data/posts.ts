@@ -15,7 +15,7 @@ export type Block =
   | { type: "image"; src: string; alt: string; caption?: string } // src from /public, e.g. "/blog/diagram.png"
   | { type: "layers"; caption?: string; layers: { name: string; items: string[] }[] } // layered architecture diagram
   | { type: "meta"; items: { label: string; value: string }[] }
-  | { type: "interactive"; id: "architecture-explorer" | "transfer-flow"; caption?: string }; // see components/case-study
+  | { type: "interactive"; id: "architecture-diagram" | "architecture-explorer" | "transfer-flow"; caption?: string }; // see components/case-study
 
 export type Post = {
   slug: string;
@@ -66,12 +66,17 @@ export const posts: Post[] = [
       { type: "h2", text: "System Architecture" },
       {
         type: "interactive",
-        id: "architecture-explorer",
-        caption: "Interactive: explore each component, what it does and which challenges it solves.",
+        id: "architecture-diagram",
+        caption: "Enterprise architecture: channels, edge and security, microservices, data, integration, platform and observability.",
       },
       {
         type: "p",
         text: "The architecture separates client applications, security, business services, data management, messaging, external integrations, and infrastructure into distinct layers.",
+      },
+      {
+        type: "interactive",
+        id: "architecture-explorer",
+        caption: "Interactive: explore each component, what it does and which challenges it solves.",
       },
 
       { type: "h2", text: "Technology Stack" },

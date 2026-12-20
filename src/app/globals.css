@@ -82,7 +82,16 @@ body {
   transform: none;
 }
 
+/* moving dashes on diagram connectors */
+@keyframes flow {
+  to { stroke-dashoffset: -10; }
+}
+.flow {
+  stroke-dasharray: 5 5;
+  animation: flow 1s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee, .animate-float, .rise { animation: none; }
+  .animate-marquee, .animate-float, .rise, .flow { animation: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }
