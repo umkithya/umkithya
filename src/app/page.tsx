@@ -10,6 +10,7 @@ import TiltCard from "@/components/fx/TiltCard";
 import Magnetic from "@/components/fx/Magnetic";
 import ScrambleText from "@/components/fx/ScrambleText";
 import CountUp from "@/components/fx/CountUp";
+import OfficeTour from "@/components/office/OfficeTour";
 import { profile, skills, experience, work } from "@/data/profile";
 import { products } from "@/data/products";
 
@@ -33,8 +34,10 @@ export default function Home() {
     <>
       <Nav />
 
-      {/* HERO */}
-      <section className="relative overflow-hidden pb-24 pt-36 sm:pt-44">
+      <OfficeTour />
+
+      {/* INTRO */}
+      <section id="intro" className="relative overflow-hidden border-t border-line pb-24 pt-24">
         <div className="grid-bg pointer-events-none absolute inset-0" />
         <ConstellationCanvas className="opacity-70" />
         <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand/20 blur-[140px]" />
@@ -49,7 +52,7 @@ export default function Home() {
               Open to freelance & collaboration
             </div>
 
-            <h1 className="rise mt-6 text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl" style={{ animationDelay: "80ms" }}>
+            <h2 className="rise mt-6 text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl" style={{ animationDelay: "80ms" }}>
               Hi, I&apos;m {profile.name.split(" ")[1]}.
               <br />
               <span className="font-serif font-normal italic text-white/90">
@@ -58,7 +61,7 @@ export default function Home() {
               <span className="bg-gradient-to-r from-brand via-sky-300 to-emerald-300 bg-clip-text text-transparent">
                 software.
               </span>
-            </h1>
+            </h2>
 
             <p className="rise mt-6 max-w-xl text-lg leading-relaxed text-mute" style={{ animationDelay: "160ms" }}>
               {profile.role} in {profile.location}. {profile.tagline}
@@ -98,7 +101,6 @@ export default function Home() {
                     src={profile.photo}
                     alt={`Portrait of ${profile.name}`}
                     fill
-                    priority
                     sizes="(max-width: 1024px) 90vw, 400px"
                     className="object-cover object-[50%_20%]"
                   />
