@@ -3,15 +3,18 @@
 import { useEffect, useRef } from "react";
 import { usePointerFx } from "./useMedia";
 
+// Leave room between neighboring buttons, even as one springs back.
+const MAX_TRAVEL = 4;
+
 /**
- * Pulls its child slightly toward the cursor when the cursor is nearby, springs back after.
+ * Pulls its child slightly toward the cursor on hover, then springs back.
  * Only transforms the wrapper, so links/buttons inside keep working. No-op on touch / reduced motion.
  */
 export default function Magnetic({
   children,
   className = "",
-  strength = 0.3,
-  radius = 80,
+  strength = 0.08,
+  radius = 0,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -46,8 +49,9 @@ export default function Magnetic({
         const inX = Math.abs(dx) < r.width / 2 + radius;
         const inY = Math.abs(dy) < r.height / 2 + radius;
         if (inX && inY) {
-          tx = dx * strength;
-          ty = dy * strength;
+          const pull = Math.min(strength, MAX_TRAVEL / Math.max(1, Math.hypot(dx, dy)));
+          tx = dx * pull;
+          ty = dy * pull;
         }
       }
       cur.x += (tx - cur.x) * 0.18;
