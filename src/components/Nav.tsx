@@ -14,24 +14,16 @@ import {
 } from "react";
 import { profile } from "@/data/profile";
 
-type NavKey = "products" | "work" | "about" | "blog" | "contact";
+// The navbar and scroll spy share the same home-page destinations.
+const SECTIONS = [
+  { id: "products", key: "products", label: "Products" },
+  { id: "work", key: "work", label: "Work" },
+  { id: "about", key: "about", label: "About" },
+  { id: "writing", key: "blog", label: "Blog" },
+  { id: "contact", key: "contact", label: "Contact" },
+] as const;
 
-const links: { key: NavKey; href: string; label: string }[] = [
-  { key: "products", href: "/#products", label: "Products" },
-  { key: "work", href: "/#work", label: "Work" },
-  { key: "about", href: "/#about", label: "About" },
-  { key: "blog", href: "/blog", label: "Blog" },
-  { key: "contact", href: "/#contact", label: "Contact" },
-];
-
-// Home-page sections watched by the scroll-spy, mapped to the nav item they light up.
-const SECTIONS: { id: string; key: NavKey }[] = [
-  { id: "products", key: "products" },
-  { id: "work", key: "work" },
-  { id: "about", key: "about" },
-  { id: "writing", key: "blog" },
-  { id: "contact", key: "contact" },
-];
+type NavKey = (typeof SECTIONS)[number]["key"];
 
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -69,8 +61,14 @@ export default function Nav() {
   const isHome = pathname === "/" || pathname === "";
   const isMac = useSyncExternalStore(noopSubscribe, getIsMac, () => true);
   const menuId = useId();
+  const links = SECTIONS.map((section) => ({
+    ...section,
+    href: section.key === "blog" && !isHome ? "/blog/" : `/#${section.id}`,
+  }));
 
   const [section, setSection] = useState<NavKey | null>(null);
+  // undefined follows the scroll spy, null means we're navigating back to the hero.
+  const [destination, setDestination] = useState<NavKey | null | undefined>();
   const [scrolled, setScrolled] = useState(false);
   const [atBottom, setAtBottom] = useState(false);
   // The menu is "open" only for the path it was opened on, so any route change closes it
@@ -85,11 +83,10 @@ export default function Nav() {
   const menuRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
-  // At the very bottom the last section may never reach the spy band, so force Contact.
+  // Contact may never reach the spy band on a tall screen.
+  const visibleSection = atBottom && scrolled ? "contact" : section;
   const active: NavKey | null = isHome
-    ? atBottom && scrolled
-      ? "contact"
-      : section
+    ? destination === undefined ? visibleSection : destination
     : pathname.startsWith("/blog")
       ? "blog"
       : null;
@@ -99,11 +96,41 @@ export default function Nav() {
     if (restoreFocus) toggleRef.current?.focus();
   }, []);
 
+  // Keep the pill on the chosen link while the page passes unrelated sections.
+  // Release after the last scroll event, including jumps that don't scroll at all.
+  const settleTimer = useRef<number | undefined>(undefined);
+  const resumeSpy = useCallback(() => {
+    if (settleTimer.current === undefined) return;
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = undefined;
+    setDestination(undefined);
+  }, []);
+
+  const settleNavigation = useCallback(() => {
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(resumeSpy, 150);
+  }, [resumeSpy]);
+
+  const followHash = useCallback((hash: string) => {
+    const match = SECTIONS.find(({ id }) => hash === `#${id}`);
+    if (hash && !match) return;
+    setDestination(match?.key ?? null);
+    settleNavigation();
+  }, [settleNavigation]);
+
   // Scroll progress (written straight to the DOM) + scrolled state.
   useEffect(() => {
     let frame = 0;
+    let lastHash = "";
     const update = () => {
       frame = 0;
+      // Also catch initial deep links, Back/Forward and other in-page links.
+      if (isHome && window.location.hash !== lastHash) {
+        lastHash = window.location.hash;
+        followHash(lastHash);
+      } else if (settleTimer.current !== undefined) {
+        settleNavigation();
+      }
       const doc = document.documentElement;
       const max = doc.scrollHeight - window.innerHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
@@ -117,12 +144,17 @@ export default function Nav() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener("wheel", resumeSpy, { passive: true });
+    window.addEventListener("touchmove", resumeSpy, { passive: true });
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("wheel", resumeSpy);
+      window.removeEventListener("touchmove", resumeSpy);
+      window.clearTimeout(settleTimer.current);
     };
-  }, [pathname]);
+  }, [pathname, isHome, followHash, settleNavigation, resumeSpy]);
 
   // Scroll-spy on the home page: whichever section crosses a thin band near the top third.
   useEffect(() => {
@@ -213,6 +245,7 @@ export default function Nav() {
     if (!el) return;
     e.preventDefault();
     const go = () => {
+      followHash(`#${id}`);
       el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
       if (window.location.hash !== `#${id}`) window.history.pushState(window.history.state, "", `#${id}`);
     };
@@ -225,6 +258,7 @@ export default function Nav() {
     closeMenu();
     if (!isHome || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
+    followHash("");
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     if (window.location.hash) window.history.pushState(window.history.state, "", window.location.pathname);
   };
@@ -258,7 +292,7 @@ export default function Nav() {
                 <Link
                   href={l.href}
                   data-nav={l.key}
-                  aria-current={isActive ? (l.key === "blog" ? "page" : "location") : undefined}
+                  aria-current={isActive ? (isHome ? "location" : "page") : undefined}
                   onClick={(e) => onNavClick(e, l.href)}
                   className={`relative block rounded-full px-3 py-1.5 transition-colors duration-200 motion-reduce:transition-none ${
                     isActive ? "text-white" : "hover:bg-white/5 hover:text-white"
@@ -320,7 +354,7 @@ export default function Nav() {
         </div>
 
         {/* scroll progress */}
-        <span aria-hidden className="pointer-events-none absolute inset-x-5 bottom-0 h-[2px] overflow-hidden rounded-full">
+        <span aria-hidden className="pointer-events-none absolute inset-x-5 bottom-0 h-[2px] overflow-hidden rounded-full bg-brand/20">
           <span
             ref={progressRef}
             className="block h-full w-full origin-left bg-gradient-to-r from-brand via-sky-300 to-emerald-300"
@@ -344,7 +378,7 @@ export default function Nav() {
               <li key={l.key}>
                 <Link
                   href={l.href}
-                  aria-current={isActive ? (l.key === "blog" ? "page" : "location") : undefined}
+                  aria-current={isActive ? (isHome ? "location" : "page") : undefined}
                   onClick={(e) => onNavClick(e, l.href)}
                   className={`group flex items-center justify-between rounded-2xl px-4 py-3.5 text-2xl tracking-tight transition-colors motion-reduce:transition-none ${
                     isActive ? "bg-white/[0.07] text-white" : "text-white/80 hover:bg-white/5 hover:text-white"
