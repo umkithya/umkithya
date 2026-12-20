@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { asset } from "@/lib/base";
+import Footer from "@/components/Footer";
+import CommandPalette from "@/components/CommandPalette";
+import CursorGlow from "@/components/fx/CursorGlow";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -22,7 +25,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${serif.variable}`}>
-      <body className="grain min-h-screen">{children}</body>
+      <body className="grain min-h-screen">
+        {children}
+        <Footer />
+        <CommandPalette />
+        <CursorGlow />
+      </body>
     </html>
   );
 }

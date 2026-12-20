@@ -10,6 +10,11 @@ import ArchitectureDiagram from "@/components/case-study/ArchitectureDiagram";
 import ArchitectureExplorer from "@/components/case-study/ArchitectureExplorer";
 import TransferFlow from "@/components/case-study/TransferFlow";
 import { challengeAnchor } from "@/components/case-study/bankingCaseStudy";
+import HeadingAnchor from "@/components/blog/HeadingAnchor";
+import CopyCodeButton from "@/components/blog/CopyCodeButton";
+import ShareBar from "@/components/blog/ShareBar";
+import BackToTop from "@/components/blog/BackToTop";
+import { TocInline, TocSidebar, type TocItem } from "@/components/blog/TableOfContents";
 
 const interactive = {
   "architecture-diagram": ArchitectureDiagram,
@@ -35,6 +40,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "section";
+
+// Stable, unique ids for every h2/h3 block, keyed by block index.
+function headingIds(body: Block[]): (string | undefined)[] {
+  const seen = new Map<string, number>();
+  return body.map((b) => {
+    if (b.type !== "h2" && b.type !== "h3") return undefined;
+    const base = slugify(b.text);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n ? `${base}-${n + 1}` : base;
+  });
+}
+
 // Turns **bold** markers into <strong>.
 function Rich({ text }: { text: string }) {
   return (
@@ -52,12 +76,22 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-function BlockView({ b }: { b: Block }) {
+function BlockView({ b, id }: { b: Block; id?: string }) {
   switch (b.type) {
     case "h2":
-      return <h2 className="mt-14 text-2xl font-semibold tracking-tight sm:text-3xl">{b.text}</h2>;
+      return (
+        <h2 id={id} className="group mt-14 scroll-mt-28 text-2xl font-semibold tracking-tight sm:text-3xl">
+          {b.text}
+          {id && <HeadingAnchor id={id} label={b.text} />}
+        </h2>
+      );
     case "h3":
-      return <h3 className="mt-8 text-lg font-semibold tracking-tight">{b.text}</h3>;
+      return (
+        <h3 id={id} className="group mt-8 scroll-mt-28 text-lg font-semibold tracking-tight">
+          {b.text}
+          {id && <HeadingAnchor id={id} label={b.text} />}
+        </h3>
+      );
     case "p":
       return (
         <p className="mt-5 leading-relaxed text-white/80">
@@ -95,7 +129,17 @@ function BlockView({ b }: { b: Block }) {
     case "code":
       return (
         <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel">
-          <div className="border-b border-line px-4 py-2 font-mono text-xs text-mute">{b.lang}</div>
+          <div className="flex items-center justify-between gap-3 border-b border-line py-1.5 pl-4 pr-2 font-mono text-xs text-mute">
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="flex gap-1">
+                <span className="h-2 w-2 rounded-full bg-white/10" />
+                <span className="h-2 w-2 rounded-full bg-white/10" />
+                <span className="h-2 w-2 rounded-full bg-white/10" />
+              </span>
+              {b.lang}
+            </span>
+            <CopyCodeButton code={b.code} />
+          </div>
           <pre className="overflow-x-auto p-4 font-mono text-sm leading-relaxed text-white/90">
             <code>{b.code}</code>
           </pre>
@@ -137,7 +181,10 @@ function BlockView({ b }: { b: Block }) {
     case "challenge":
       return (
         <div id={challengeAnchor(b.title)} className="mt-5 scroll-mt-28 rounded-2xl border border-line bg-panel p-6">
-          <h3 className="text-lg font-semibold tracking-tight">{b.title}</h3>
+          <h3 className="group text-lg font-semibold tracking-tight">
+            {b.title}
+            <HeadingAnchor id={challengeAnchor(b.title)} label={b.title} />
+          </h3>
           <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
             <div>
               <p className="font-mono text-xs uppercase tracking-widest text-rose-300/80">Challenge</p>
@@ -217,6 +264,8 @@ export default async function PostPage({ params }: Props) {
   if (!p) notFound();
 
   const others = sortedPosts.filter((x) => x.slug !== p.slug).slice(0, 3);
+  const ids = headingIds(p.body);
+  const toc: TocItem[] = p.body.flatMap((b, i) => (b.type === "h2" ? [{ id: ids[i]!, text: b.text }] : []));
 
   return (
     <>
@@ -226,7 +275,7 @@ export default async function PostPage({ params }: Props) {
           ← All posts
         </Link>
 
-        <article className="mx-auto mt-8 max-w-3xl">
+        <article id="post-article" className="mx-auto mt-8 max-w-3xl">
           {p.cover ? (
             <div className="rise overflow-hidden rounded-3xl border border-line bg-panel">
               <Image
@@ -258,12 +307,40 @@ export default async function PostPage({ params }: Props) {
           <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{p.title}</h1>
           <p className="mt-5 font-serif text-2xl italic leading-snug text-mute">{p.excerpt}</p>
 
-          <div className="mt-10 border-t border-line pt-4">
+          <div className="mt-8">
+            <ShareBar title={p.title} compact />
+          </div>
+
+          {toc.length > 1 && (
+            <div className="2xl:hidden">
+              <TocInline items={toc} />
+            </div>
+          )}
+
+          <div className="relative mt-10 border-t border-line pt-4">
+            {toc.length > 1 && (
+              // Sits in the left gutter, clear of the xl:-mx-24 breakout figures.
+              <aside className="absolute bottom-0 right-full top-0 mr-28 hidden w-52 2xl:block">
+                <TocSidebar items={toc} />
+              </aside>
+            )}
             {p.body.map((b, i) => (
-              <BlockView key={i} b={b} />
+              <BlockView key={i} b={b} id={ids[i]} />
             ))}
           </div>
+
+          <div className="relative mt-16 overflow-hidden rounded-3xl border border-line bg-panel/60 p-6 sm:p-8">
+            <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand/20 blur-3xl" />
+            <div className="relative flex flex-col gap-5">
+              <div>
+                <p className="font-serif text-xl italic text-white">Enjoyed this read?</p>
+                <p className="mt-1 text-sm text-mute">Pass it along to someone who builds systems like this.</p>
+              </div>
+              <ShareBar title={p.title} />
+            </div>
+          </div>
         </article>
+        <BackToTop />
 
         {others.length > 0 && (
           <section className="mt-28">

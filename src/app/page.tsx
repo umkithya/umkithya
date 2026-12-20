@@ -1,8 +1,15 @@
 import Image from "next/image";
+import Link from "next/link";
 import Nav from "@/components/Nav";
 import Reveal from "@/components/Reveal";
 import ProductGrid from "@/components/ProductGrid";
+import LatestPosts from "@/components/LatestPosts";
 import TechIcon from "@/components/TechIcon";
+import ConstellationCanvas from "@/components/fx/ConstellationCanvas";
+import TiltCard from "@/components/fx/TiltCard";
+import Magnetic from "@/components/fx/Magnetic";
+import ScrambleText from "@/components/fx/ScrambleText";
+import CountUp from "@/components/fx/CountUp";
 import { profile, skills, experience, work } from "@/data/profile";
 import { products } from "@/data/products";
 
@@ -29,6 +36,7 @@ export default function Home() {
       {/* HERO */}
       <section className="relative overflow-hidden pb-24 pt-36 sm:pt-44">
         <div className="grid-bg pointer-events-none absolute inset-0" />
+        <ConstellationCanvas className="opacity-70" />
         <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-brand/20 blur-[140px]" />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-[1.25fr_1fr]">
@@ -44,7 +52,9 @@ export default function Home() {
             <h1 className="rise mt-6 text-5xl font-semibold leading-[0.95] tracking-tight sm:text-7xl" style={{ animationDelay: "80ms" }}>
               Hi, I&apos;m {profile.name.split(" ")[1]}.
               <br />
-              <span className="font-serif font-normal italic text-white/90">I build secure</span>{" "}
+              <span className="font-serif font-normal italic text-white/90">
+                I build <ScrambleText words={["secure", "scalable", "reliable"]} className="mr-[0.22em]" />
+              </span>{" "}
               <span className="bg-gradient-to-r from-brand via-sky-300 to-emerald-300 bg-clip-text text-transparent">
                 software.
               </span>
@@ -55,19 +65,23 @@ export default function Home() {
             </p>
 
             <div className="rise mt-9 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
-              <a href="#products" className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-ink transition hover:bg-brand">
-                Browse products
-                <span className="transition group-hover:translate-x-0.5">→</span>
-              </a>
-              <a href="#contact" className="rounded-full border border-line px-6 py-3 text-sm font-medium transition hover:border-white/30 hover:bg-white/5">
-                Get in touch
-              </a>
+              <Magnetic>
+                <a href="#products" className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-ink transition hover:bg-brand">
+                  Browse products
+                  <span className="transition group-hover:translate-x-0.5">→</span>
+                </a>
+              </Magnetic>
+              <Magnetic>
+                <a href="#contact" className="inline-block rounded-full border border-line px-6 py-3 text-sm font-medium transition hover:border-white/30 hover:bg-white/5">
+                  Get in touch
+                </a>
+              </Magnetic>
             </div>
 
             <dl className="rise mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-6" style={{ animationDelay: "320ms" }}>
               {profile.stats.map((s) => (
                 <div key={s.label}>
-                  <dt className="font-serif text-4xl">{s.value}</dt>
+                  <dt className="font-serif text-4xl"><CountUp value={s.value} /></dt>
                   <dd className="mt-1 text-xs leading-snug text-mute">{s.label}</dd>
                 </div>
               ))}
@@ -77,26 +91,28 @@ export default function Home() {
           {/* portrait */}
           <div className="rise relative mx-auto w-full max-w-sm" style={{ animationDelay: "200ms" }}>
             <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-brand/40 via-transparent to-emerald-400/30 blur-2xl" />
-            <div className="animate-float relative rounded-[2rem] border border-white/10 bg-white/[0.04] p-2.5 shadow-2xl backdrop-blur">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem]">
-                <Image
-                  src={profile.photo}
-                  alt={`Portrait of ${profile.name}`}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 90vw, 400px"
-                  className="object-cover object-[50%_20%]"
-                />
-                <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/80 to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
-                  <div>
-                    <p className="font-serif text-2xl leading-none">{profile.name}</p>
-                    <p className="mt-1 text-xs text-white/70">Backend · Web · Mobile</p>
+            <TiltCard className="rounded-[2rem]">
+              <div className="animate-float relative rounded-[2rem] border border-white/10 bg-white/[0.04] p-2.5 shadow-2xl backdrop-blur">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem]">
+                  <Image
+                    src={profile.photo}
+                    alt={`Portrait of ${profile.name}`}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 90vw, 400px"
+                    className="object-cover object-[50%_20%]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink/80 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                    <div>
+                      <p className="font-serif text-2xl leading-none">{profile.name}</p>
+                      <p className="mt-1 text-xs text-white/70">Backend · Web · Mobile</p>
+                    </div>
+                    <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[10px] backdrop-blur">PNH · KH</span>
                   </div>
-                  <span className="rounded-full bg-white/15 px-2.5 py-1 font-mono text-[10px] backdrop-blur">PNH · KH</span>
                 </div>
               </div>
-            </div>
+            </TiltCard>
             <div className="absolute -left-6 top-10 hidden rounded-2xl border border-line bg-panel/90 px-4 py-3 text-xs shadow-xl backdrop-blur sm:block">
               <p className="font-mono text-mute">products</p>
               <p className="mt-0.5 text-sm"><b className="text-emerald-300">{free}</b> free · <b className="text-brand">{paid}</b> paid</p>
@@ -263,11 +279,31 @@ export default function Home() {
         </div>
       </section>
 
+      {/* WRITING */}
+      <section id="writing" className="scroll-mt-24 border-t border-line bg-panel/40 py-28">
+        <div className="mx-auto max-w-6xl px-6">
+          <Reveal>
+            <SectionLabel n="04">Writing</SectionLabel>
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+              <h2 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
+                Notes from the build, <span className="font-serif font-normal italic text-mute">shared openly.</span>
+              </h2>
+              <Link href="/blog/" className="group inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm transition hover:border-white/30 hover:bg-white/5">
+                All posts <span className="transition group-hover:translate-x-0.5">→</span>
+              </Link>
+            </div>
+          </Reveal>
+          <Reveal delay={100}>
+            <LatestPosts />
+          </Reveal>
+        </div>
+      </section>
+
       {/* CONTACT */}
       <section id="contact" className="relative scroll-mt-24 overflow-hidden border-t border-line px-6 py-32">
         <div className="pointer-events-none absolute bottom-[-200px] left-1/2 h-[420px] w-[900px] -translate-x-1/2 rounded-full bg-brand/20 blur-[140px]" />
         <Reveal className="relative mx-auto max-w-4xl text-center">
-          <SectionLabel n="04">
+          <SectionLabel n="05">
             <span>Contact</span>
           </SectionLabel>
           <h2 className="text-5xl font-semibold tracking-tight sm:text-7xl">
@@ -292,9 +328,6 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <footer className="border-t border-line px-6 py-8 text-center text-xs text-mute">
-        © 2026 {profile.name}
-      </footer>
     </>
   );
 }
